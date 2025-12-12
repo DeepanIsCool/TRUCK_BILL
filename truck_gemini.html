@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SBR Freight Challan</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --border-color: #000;
+        --input-bg: rgba(
+          0,
+          0,
+          255,
+          0.03
+        ); /* Slight tint to show where to type */
+      }
+
+      body {
+        font-family: Arial, sans-serif;
+        margin: 20px;
+        background-color: #f4f4f4;
+        color: #000;
+        font-size: 12px;
+      }
+
+      .paper {
+        max-width: 210mm; /* A4 width */
+        margin: 0 auto;
+        background: #fff;
+        border: 2px solid #000;
+        padding: 0;
+        box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+      }
+
+      /* --- Global Input Styles --- */
+      input,
+      textarea {
+        border: none;
+        background: var(--input-bg);
+        font-family: "Kalam", cursive;
+        font-weight: 700; /* Use bold for a marker look */
+        color: #000080; /* Navy blue text like ink */
+        font-size: 18px;
+        outline: none;
+        width: 100%;
+        padding: 2px 5px;
+      }
+      input[type="date"] {
+        padding-right: 5px; /* Minimal padding for calendar icon */
+        min-width: 120px; /* Ensure enough space for full date */
+      }
+      input:focus,
+      textarea:focus {
+        background: #e6f7ff;
+      }
+
+      /* --- Flex Helpers --- */
+      .flex-row {
+        display: flex;
+        border-bottom: 1px solid #000;
+      }
+      .flex-row.no-border {
+        border-bottom: none;
+      }
+      .col {
+        flex: 1;
+        padding: 5px;
+        border-right: 1px solid #000;
+        position: relative;
+      }
+      .col:last-child {
+        border-right: none;
+      }
+      .flex-split {
+        display: flex;
+        gap: 10px;
+      }
+
+      label {
+        font-size: 12px;
+        color: #444;
+        display: block;
+        margin-bottom: 2px;
+      }
+
+      /* --- Header --- */
+      .header {
+        display: flex;
+        align-items: center;
+        border-bottom: 2px solid #000;
+        padding: 10px;
+      }
+      .logo-box {
+        width: 100px;
+        height: 100px;
+        flex-shrink: 0;
+      }
+      .logo-box img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      .company-info {
+        flex: 1;
+        text-align: center;
+        padding: 0 15px;
+      }
+      .company-info h1 {
+        font-size: 22px;
+        margin: 0;
+        text-transform: uppercase;
+        font-weight: bold;
+      }
+      .company-info p {
+        font-size: 11px;
+        margin: 1px 0;
+      }
+      .company-info h3 {
+        margin: 10px 0 0;
+        text-decoration: underline;
+        font-size: 16px;
+      }
+      .contact-info {
+        font-size: 11px;
+        text-align: right;
+        flex-shrink: 0;
+      }
+
+      /* --- Top Section (Bill No, Lorry No) --- */
+      .top-details .col {
+        padding: 2px 5px;
+      }
+      .field-row {
+        display: flex;
+        align-items: center;
+        margin-bottom: 2px;
+      }
+      .field-row label {
+        width: 60px;
+        margin: 0;
+      }
+      .field-row input {
+        border-bottom: 1px dotted #999;
+      }
+
+      /* --- Owner / Driver Section (Exact Layout) --- */
+      .section-header {
+        background: #e0e0e0;
+        text-align: center;
+        font-size: 14px;
+        font-weight: bold;
+        border-top: 1px solid #000;
+        border-bottom: 1px solid #000;
+        padding: 2px;
+      }
+
+      .od-grid {
+        display: flex;
+      }
+      .od-left,
+      .od-right {
+        flex: 1;
+        padding: 5px;
+      }
+      .od-left {
+        border-right: 1px solid #000;
+      }
+
+      .line-input {
+        display: flex;
+        align-items: baseline; /* Align label text baseline with input text */
+        margin-bottom: 5px;
+        border-bottom: 1px solid #ccc;
+      }
+      .line-input label {
+        margin-right: 5px;
+        white-space: nowrap;
+        margin-bottom: 2px;
+        padding-top: 3px; /* slightly increased nudge for better optical alignment with Kalam inputs */
+      }
+      .line-input label {
+        margin-right: 5px;
+        white-space: nowrap;
+        margin-bottom: 2px;
+      }
+      .line-input input {
+        background: transparent;
+        padding: 0;
+        margin: 0;
+      }
+
+      /* --- Freight Calculation --- */
+      .freight-row {
+        display: flex;
+        border-top: 1px solid #000;
+        border-bottom: 1px solid #000;
+      }
+      .freight-col {
+        border-right: 1px solid #000;
+        padding: 5px;
+        display: flex;
+        align-items: center;
+      }
+      .freight-col:last-child {
+        border-right: none;
+        flex: 1.5;
+      }
+      .freight-col label {
+        margin-right: 5px;
+        white-space: nowrap;
+      }
+
+      /* --- Through Section --- */
+      .through-row {
+        padding: 5px;
+        display: flex;
+        align-items: center;
+        border-bottom: 1px solid #000;
+      }
+
+      /* --- Hire Particulars (Main Grid) --- */
+      .hire-grid {
+        display: flex;
+        border-bottom: 1px solid #000;
+      }
+      .hp-col-1 {
+        flex: 1.6; /* widen advance/particulars column */
+        border-right: 1px solid #000;
+      } /* Advance */
+      .hp-col-2 {
+        flex: 0.8; /* narrow remarks column */
+        border-right: 1px solid #000;
+        overflow: hidden; /* prevent bleed into adjacent column */
+      } /* Remarks */
+      .hp-col-3 {
+        flex: 1; /* other expense balanced */
+      } /* Expenses */
+
+      .col-header {
+        background: #eee;
+        font-size: 13px;
+        font-weight: bold;
+        padding: 3px;
+        border-bottom: 1px solid #000;
+      }
+
+      /* Advance Table Rows */
+      .adv-row {
+        display: flex;
+        border-bottom: 1px solid #ccc;
+        min-height: 28px;
+        align-items: center;
+      }
+      .adv-date {
+        width: 130px; /* larger width to show full date dd/mm/yyyy */
+        border-right: 1px solid #ccc;
+        padding: 2px;
+        padding-right: 5px; /* Extra space for calendar icon */
+      }
+      .adv-desc {
+        flex: 1;
+        border-right: 1px solid #ccc;
+        padding: 2px;
+      }
+      .hp-col-2 textarea {
+        background: transparent !important; /* keep remarks background from bleeding */
+        overflow: hidden; /* prevent bleed into adjacent column */
+      }
+      .adv-amt {
+        width: 80px;
+        text-align: right;
+        padding: 2px;
+      }
+
+      /* Expense Summary Table */
+      .expense-row {
+        display: flex;
+        border-bottom: 1px solid #000;
+        padding: 4px 5px;
+        align-items: center;
+        min-height: 28px;
+      }
+      .expense-row label {
+        flex: 1;
+        margin: 0;
+        font-size: 12px;
+        font-weight: normal;
+      }
+      .expense-row input {
+        width: 90px;
+        text-align: right;
+        font-size: 13px;
+        background: transparent;
+      }
+      .expense-row.final {
+        border-bottom: none;
+      }
+
+      /* --- Footer --- */
+      .footer-section {
+        padding: 10px;
+        font-size: 12px;
+      }
+      .bank-line {
+        display: flex;
+        gap: 15px;
+        margin-top: 8px;
+        align-items: flex-end;
+      }
+      .dotted-input {
+        border-bottom: 1px dotted #000;
+        flex: 1;
+      }
+
+      .signatures {
+        margin-top: 100px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+      }
+      .sig-box {
+        border-top: 1px solid #000;
+        width: 250px;
+        text-align: center;
+        padding-top: 5px;
+      }
+
+      /* Print Controls */
+      .controls {
+        text-align: right;
+        margin-bottom: 10px;
+        max-width: 900px;
+        margin-left: auto;
+        margin-right: auto;
+      }
+      button {
+        padding: 10px 20px;
+        background: #007bff;
+        color: #fff;
+        border: none;
+        cursor: pointer;
+      }
+
+      @page {
+        size: A4;
+        margin: 10mm;
+      }
+
+      @media print {
+        .controls {
+          display: none;
+        }
+        body {
+          background: #fff;
+          margin: 0;
+          padding: 0;
+        }
+        .paper {
+          box-shadow: none;
+          border: 1px solid #000;
+          width: 100%;
+          max-width: 100%;
+          margin: 0 auto;
+          transform: scale(0.96); /* Increased scale to fill page better */
+          transform-origin: top center;
+          padding: 0;
+        }
+        input,
+        textarea {
+          background: transparent;
+          font-size: 13px;
+          padding: 2px 4px;
+        }
+        .handwriting {
+          font-size: 13px;
+        }
+        .company-info h1 {
+          font-size: 18px;
+        }
+        .company-info h3 {
+          font-size: 13px;
+          margin: 5px 0 0;
+        }
+        .company-info p {
+          font-size: 10px;
+        }
+        .section-header {
+          font-size: 12px;
+          padding: 2px;
+        }
+        .header {
+          padding: 8px;
+        }
+        .col-header {
+          font-size: 11px;
+          padding: 3px;
+        }
+        .expense-row {
+          padding: 3px 5px;
+          min-height: 24px;
+        }
+        .adv-row {
+          min-height: 24px;
+        }
+        .footer-section {
+          padding: 8px;
+          font-size: 11px;
+        }
+        .signatures {
+          margin-top: 30px;
+        }
+        .bank-line {
+          margin-top: 6px;
+          gap: 12px;
+        }
+        .sig-box {
+          padding-top: 5px;
+          font-size: 11px;
+        }
+        label {
+          font-size: 11px;
+        }
+        .freight-col label {
+          font-size: 11px;
+        }
+        /* Ensure date inputs show value clearly */
+        input[type="date"] {
+          padding-right: 5px;
+          width: auto;
+          min-width: 100px;
+        }
+        .adv-date {
+          width: 105px;
+          padding-right: 5px;
+        }
+        .signatures {
+          margin-top: 40px;
+        }
+      }
+
+      /* Handwriting font effect for inputs */
+      .handwriting {
+        font-family: "Kalam", cursive;
+        font-weight: 700; /* Use bold for a marker look */
+        font-size: 18px;
+        color: #000080;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="controls">
+      <button onclick="window.print()">Print Bill</button>
+    </div>
+
+    <div class="paper">
+      <div class="header">
+        <div class="logo-box">
+          <img src="SBR_LOGO.png" alt="SBR Logo" />
+        </div>
+        <div class="company-info">
+          <h1>SAMBALPUR BOMBAY ROADLINES</h1>
+          <p>Fleet Owners & Commission Agent</p>
+          <p>
+            'DURGA APARTMENT', 1, DESHPRAN SASHMAL AVENUE, KOLKATA-700 108
+            (W.B.)
+          </p>
+          <h3>FREIGHT CHALLAN</h3>
+        </div>
+        <div class="contact-info">
+          Cell: 94330 55531<br />98302 72631<br />70036 38386
+        </div>
+      </div>
+
+      <div class="flex-row" style="border-top: 2px solid #000">
+        <div class="col top-details">
+          <div class="field-row">
+            <label>Bill No.:</label>
+            <input type="text" class="handwriting" />
+          </div>
+          <div class="field-row">
+            <label>Date :</label>
+            <input type="date" class="handwriting" />
+          </div>
+        </div>
+        <div class="col top-details">
+          <div class="field-row">
+            <label>Lorry No.:</label>
+            <input type="text" class="handwriting" />
+          </div>
+          <div class="field-row">
+            <label>From :</label>
+            <input type="text" class="handwriting" />
+          </div>
+          <div class="field-row">
+            <label>To :</label>
+            <input type="text" class="handwriting" />
+          </div>
+        </div>
+      </div>
+
+      <div class="section-header">Owner's / Driver's Details</div>
+
+      <div class="od-grid">
+        <div class="od-left">
+          <div class="line-input">
+            <label>Name</label>
+            <input type="text" class="handwriting" />
+          </div>
+          <div class="line-input">
+            <label>Address</label>
+            <input type="text" />
+          </div>
+          <div class="line-input" style="margin-top: 15px">
+            <label>PAN No.</label>
+            <input type="text" />
+          </div>
+          <div class="line-input">
+            <label>Tel. :</label>
+            <input type="text" />
+          </div>
+        </div>
+
+        <div class="od-right">
+          <div class="line-input">
+            <label>Name</label>
+            <input type="text" />
+          </div>
+          <div class="line-input">
+            <label>Address</label>
+            <input type="text" />
+          </div>
+          <div class="flex-split" style="margin-top: 15px">
+            <div class="line-input" style="flex: 1">
+              <label>Licence No.</label>
+              <input type="text" />
+            </div>
+            <div class="line-input" style="flex: 1">
+              <label>Issued :</label>
+              <input type="text" />
+            </div>
+          </div>
+          <div class="flex-split">
+            <div class="line-input" style="flex: 1">
+              <label>Valid up to :</label>
+              <input type="text" />
+            </div>
+            <div class="line-input" style="flex: 1">
+              <label>Tel. :</label>
+              <input type="text" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="freight-row" style="border-top: 1px solid #000">
+        <div class="freight-col" style="flex: 1">
+          <label>Rate per Ton</label>
+          <span>₹</span>
+          <input
+            type="number"
+            id="rate"
+            oninput="calculate()"
+            class="handwriting"
+            style="width: 80px"
+          />
+        </div>
+        <div class="freight-col" style="flex: 1">
+          <label>Charge Weight</label>
+          <span>Kg.</span>
+          <input
+            type="number"
+            id="weight"
+            oninput="calculate()"
+            class="handwriting"
+            style="width: 80px"
+          />
+          <span>MT</span>
+        </div>
+      </div>
+      <div class="freight-row" style="border-top: none">
+        <div class="freight-col" style="flex: 1; border-right: none">
+          <label>Total</label>
+          <span>₹</span>
+          <input
+            type="text"
+            id="totalFreightDisp"
+            readonly
+            class="handwriting"
+            style="font-size: 16px; font-weight: bold"
+          />
+        </div>
+        <div class="freight-col" style="flex: 1.5; border-left: 1px solid #000">
+          <label>Amount</label>
+          <input type="text" style="border-bottom: 1px dotted #999" />
+        </div>
+      </div>
+
+      <div class="through-row">
+        <label style="margin-right: 10px">Through</label>
+        <input
+          type="text"
+          class="handwriting"
+          style="border-bottom: 1px dotted #000"
+        />
+      </div>
+
+      <div
+        class="section-header"
+        style="background: transparent; border-bottom: none"
+      >
+        HIRE PARTICULARS
+      </div>
+
+      <div class="hire-grid" style="border-top: 1px solid #000">
+        <div class="hp-col-1">
+          <div class="col-header">Advance Particulars</div>
+          <div class="adv-row">
+            <input
+              type="date"
+              class="adv-date handwriting"
+              placeholder="Date"
+            />
+            <input
+              type="text"
+              class="adv-desc handwriting"
+              placeholder="Particulars"
+            />
+            <input
+              type="number"
+              class="adv-amt handwriting"
+              oninput="calculate()"
+            />
+          </div>
+          <div class="adv-row">
+            <input
+              type="date"
+              class="adv-date handwriting"
+              placeholder="Date"
+            />
+            <input
+              type="text"
+              class="adv-desc handwriting"
+              placeholder="Particulars"
+            />
+            <input
+              type="number"
+              class="adv-amt handwriting"
+              oninput="calculate()"
+            />
+          </div>
+          <div class="adv-row">
+            <input type="date" class="adv-date handwriting" />
+            <input type="text" class="adv-desc handwriting" />
+            <input
+              type="number"
+              class="adv-amt handwriting"
+              oninput="calculate()"
+            />
+          </div>
+          <div class="adv-row">
+            <input type="date" class="adv-date handwriting" />
+            <input type="text" class="adv-desc handwriting" />
+            <input
+              type="number"
+              class="adv-amt handwriting"
+              oninput="calculate()"
+            />
+          </div>
+          <div
+            class="adv-row"
+            style="
+              border-bottom: none;
+              border-top: 1px solid #000;
+              margin-top: auto;
+            "
+          >
+            <div
+              style="
+                flex: 1;
+                text-align: right;
+                padding: 5px;
+                font-size: 13px;
+                font-weight: bold;
+              "
+            ></div>
+            <input
+              type="text"
+              id="totalAdvanceDisp"
+              readonly
+              class="handwriting"
+              style="
+                width: 70px;
+                text-align: right;
+                border-left: 1px solid #000;
+              "
+            />
+          </div>
+        </div>
+
+        <div class="hp-col-2">
+          <div class="col-header">Remarks</div>
+          <textarea
+            style="width: 100%; height: 100px; resize: none"
+            class="handwriting"
+          ></textarea>
+        </div>
+
+        <div class="hp-col-3">
+          <div class="col-header">Other Expense</div>
+
+          <div class="expense-row">
+            <label>Total</label>
+            <input type="text" id="calcTotal" readonly class="handwriting" />
+          </div>
+          <div class="expense-row">
+            <label>Advance</label>
+            <input type="text" id="calcAdvance" readonly class="handwriting" />
+          </div>
+          <div class="expense-row" style="border-top: 1px solid #000">
+            <label>Balance</label>
+            <input type="text" id="calcBalance" readonly class="handwriting" />
+          </div>
+          <div class="expense-row">
+            <label>Less Balance</label>
+            <input
+              type="number"
+              id="commission"
+              oninput="calculate()"
+              class="handwriting"
+              style="color: #0000b3"
+            />
+          </div>
+          <div class="expense-row">
+            <label>Remarks</label>
+            <input type="text" />
+          </div>
+          <div class="expense-row final" style="border-top: 1px solid #000">
+            <label style="font-weight: bold">Net Bal.</label>
+            <input
+              type="text"
+              id="netBalance"
+              readonly
+              class="handwriting"
+              style="font-size: 16px; font-weight: bold"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-section">
+        <div style="font-weight: bold; margin-bottom: 5px">
+          FINAL BALANCE PAID BY CASH / CHEQUE
+        </div>
+        <div style="font-weight: bold">Details Beneficiary :</div>
+
+        <div class="bank-line">
+          <label>Bank :</label>
+          <input type="text" class="dotted-input" />
+          <label>Branch :</label>
+          <input type="text" class="dotted-input" />
+          <label>IFSC Code :</label>
+          <input type="text" class="dotted-input" />
+        </div>
+
+        <div class="bank-line">
+          <label>Beneficiary A/c No. :</label>
+          <input type="text" class="dotted-input" />
+          <label>Beneficiary Name :</label>
+          <input type="text" class="dotted-input" />
+        </div>
+
+        <div class="bank-line">
+          <label>Amount paid vide</label>
+          <input type="text" class="dotted-input" />
+          <label>dated</label>
+          <input
+            type="date"
+            class="dotted-input handwriting"
+            style="max-width: 140px"
+          />
+        </div>
+
+        <div class="signatures">
+          <div class="sig-box">Signature of the official Concerned</div>
+          <div class="sig-box">
+            Signature / Thumb Impression<br />of the Driver's / Owner
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      function calculate() {
+        // 1. Freight Total
+        const rate = parseFloat(document.getElementById("rate").value) || 0;
+        const weight = parseFloat(document.getElementById("weight").value) || 0;
+        const totalFreight = rate * weight;
+
+        document.getElementById("totalFreightDisp").value = totalFreight;
+        document.getElementById("calcTotal").value = totalFreight;
+
+        // 2. Advance Total
+        let totalAdvance = 0;
+        const advInputs = document.querySelectorAll(".adv-amt");
+        advInputs.forEach((inp) => {
+          totalAdvance += parseFloat(inp.value) || 0;
+        });
+
+        document.getElementById("totalAdvanceDisp").value = totalAdvance;
+        document.getElementById("calcAdvance").value = totalAdvance;
+
+        // 3. Balance
+        const balance = totalFreight - totalAdvance;
+        document.getElementById("calcBalance").value = balance;
+
+        // 4. Net Balance (Deducting commission/Less Balance)
+        const comm =
+          parseFloat(document.getElementById("commission").value) || 0;
+        const net = balance - comm;
+        document.getElementById("netBalance").value = net;
+      }
+
+      // Calculation runs when the user enters inputs (no auto-fill on load)
+    </script>
+  </body>
+</html>
